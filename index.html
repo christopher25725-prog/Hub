@@ -9,6 +9,8 @@
 <link rel="icon" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--paper:#F4F1EA;--ink:#1F2328;--muted:#5C6370;--rule:#D8D0BF;--box:#EAE4D6;--accent:#9A3412;--line:#B8AE98;
@@ -98,6 +100,24 @@ aside.side{display:flex;flex-direction:column;gap:24px;min-width:0}
 .big h3{font:600 18px/1.3 var(--serif);margin:4px 0 10px}
 .tl li{list-style:none;display:flex;gap:10px;padding:5px 0;font-size:13.5px;line-height:1.4;border-bottom:1px solid var(--rule)}
 .tl .when{flex:0 0 48px;color:var(--muted);font-size:12.5px}
+.tr{font-size:11.5px;font-weight:600;white-space:nowrap;margin-left:6px}
+.tr.up{color:var(--esc)}.tr.down{color:var(--stable)}
+.board .was{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.since{font-size:12.5px;color:var(--muted);margin:-4px 0 10px}
+.since b{font-weight:600}.since .up{color:var(--esc)}.since .down{color:var(--stable)}
+.offline{background:var(--box);border-left:3px solid var(--accent);padding:8px 12px;font-size:13px;margin-top:12px}
+.listen{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ink);padding:8px 14px 8px 12px;font-size:13px;font-weight:600;margin:0 0 16px}
+.listen:hover{background:var(--box)}
+.listen svg{flex:none}
+.map{height:280px;margin:18px 0 4px;border:1px solid var(--rule);background:var(--box);z-index:0}
+.mapnote{font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:6px}
+.mapnote i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1.5px solid var(--paper);box-shadow:0 0 0 1px var(--ink)}
+.leaflet-container{font:13px/1.4 var(--sans)!important;background:var(--box)!important}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--paper)!important;color:var(--ink)!important;border-radius:2px!important;box-shadow:3px 3px 0 var(--rule)!important;border:1px solid var(--ink)}
+.leaflet-popup-content{margin:10px 12px!important}
+.leaflet-popup-content b{font:600 14px/1.3 var(--serif)}
+.leaflet-control-attribution{font-size:9px!important;background:rgba(244,241,234,.8)!important}
+:root[data-mode=night] .leaflet-control-attribution{background:rgba(20,18,15,.8)!important;color:var(--muted)}
 .skel{background:var(--box);animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.5}}
 footer{margin-top:30px;border-top:1px solid var(--rule);padding-top:12px;font-size:12px;color:var(--muted);text-align:center;line-height:1.9}
@@ -175,13 +195,48 @@ const DESKS = {
     regions: {taiwan: "Taiwan Strait", scs: "South China Sea", ecs: "East China Sea", korea: "Korea", uschina: "US–China", china: "Inside China"}}
 };
 const rname = (w, r) => DESKS[w].regions[r] || (r ? r.charAt(0).toUpperCase() + r.slice(1) : "");
-const D = {}, ERR = {};
+const D = {}, ERR = {}, OFF = {};
+// the last copy of each Watch is kept on this device, so the paper opens without a connection
+const CKEY = w => "hub-cache-" + w;
+for (const w of Object.keys(DESKS)) { const c = ls(CKEY(w)); if (c && c.data) { D[w] = c.data; OFF[w] = c.at; } }
 async function load(w, force) {
   try {
     const r = await fetch(`../X-Watch/${w}/data.json`, {cache: force ? "reload" : "no-cache"});
     if (!r.ok) throw new Error("HTTP " + r.status);
-    D[w] = await r.json(); delete ERR[w];
-  } catch (e) { ERR[w] = String(e.message || e); }
+    D[w] = await r.json(); delete ERR[w]; delete OFF[w];
+    lsSet(CKEY(w), {at: Date.now(), data: D[w]});
+    remember(w);
+  } catch (e) { ERR[w] = String(e.message || e); if (!D[w]) delete OFF[w]; else if (!OFF[w]) OFF[w] = (ls(CKEY(w)) || {}).at || Date.now(); }
+}
+
+/* ---------------- trends: today's level per region against the previous daily briefing ---------------- */
+const RANK = {stable: 0, tense: 1, escalating: 2};
+const HKEY = "hub-history-v1";
+function remember(w) {
+  // keep each day's levels, so trends still work when the file only holds today's briefing
+  const b = daily(w); if (!b || !b.date || !(b.status || []).length) return;
+  const h = ls(HKEY) || {}; h[w] = h[w] || {};
+  h[w][b.date] = Object.fromEntries(b.status.map(s => [s.region, s.level]));
+  const keep = Object.keys(h[w]).sort().slice(-21); h[w] = Object.fromEntries(keep.map(k => [k, h[w][k]]));
+  lsSet(HKEY, h);
+}
+function previous(w, b) {
+  if (!b) return null;
+  const older = briefs(w).filter(x => x.type === "daily" && x.date < b.date)[0];
+  if (older && (older.status || []).length) return {date: older.date, levels: Object.fromEntries(older.status.map(s => [s.region, s.level]))};
+  const h = (ls(HKEY) || {})[w] || {}, k = Object.keys(h).filter(d => d < b.date).sort().pop();
+  return k ? {date: k, levels: h[k]} : null;
+}
+function trend(w, b) {
+  const p = previous(w, b), out = {};
+  if (!p) return {prev: null, by: out};
+  for (const s of (b.status || [])) {
+    const was = p.levels[s.region];
+    if (!was || !(s.level in RANK) || !(was in RANK)) continue;
+    const d = RANK[s.level] - RANK[was];
+    out[s.region] = {was, d};
+  }
+  return {prev: p, by: out};
 }
 const briefs = w => ((D[w] && D[w].briefings) || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 const daily = w => { const b = briefs(w); return b.find(x => x.type === "daily") || b[0] || null; };
@@ -196,10 +251,23 @@ function syncLine(w) {
   const t = Date.parse(d.syncedAt), h = (Date.now() - t) / 36e5;
   return `<span class="sync">${h > 26 ? `<span class="old">Out of date</span> · ` : ""}Synced ${ago(t)}</span>`;
 }
-function board(w, b, limit) {
+function board(w, b, limit, withTrend) {
   const st = (b && b.status) || [];
   if (!st.length) return "";
-  return `<ul class="board">${st.slice(0, limit || 99).map(s => `<li><span class="dot ${esc(s.level)}" title="${esc(s.level)}"></span><span class="rg">${esc(rname(w, s.region))}</span><span class="ln">${esc(s.line)}</span></li>`).join("")}</ul>`;
+  const t = withTrend ? trend(w, b).by : {};
+  // on the front page, regions that changed come first
+  const list = withTrend && limit ? st.slice().sort((x, y) => Math.abs((t[y.region] || {}).d || 0) - Math.abs((t[x.region] || {}).d || 0)) : st;
+  return `<ul class="board">${list.slice(0, limit || 99).map(s => { const c = t[s.region];
+    const arrow = c && c.d > 0 ? `<span class="tr up" title="worse than the day before">↑ worse</span>` : c && c.d < 0 ? `<span class="tr down" title="calmer than the day before">↓ calmer</span>` : "";
+    return `<li><span class="dot ${esc(s.level)}" title="${esc(s.level)}"></span><span class="rg">${esc(rname(w, s.region))}${arrow}</span><span class="ln">${esc(s.line)}${c && c.d ? `<span class="was">was ${esc(c.was)}</span>` : ""}</span></li>`; }).join("")}</ul>`;
+}
+function sinceLine(w, b) {
+  const {prev, by} = trend(w, b);
+  if (!prev) return `<p class="since">No earlier briefing to compare with yet; arrows start tomorrow.</p>`;
+  const up = Object.entries(by).filter(([, c]) => c.d > 0).map(([r]) => rname(w, r)), down = Object.entries(by).filter(([, c]) => c.d < 0).map(([r]) => rname(w, r));
+  const when = prev.date === ymd(new Date(Date.now() - 864e5)) || prev.date === ymd(new Date(dt(b.date) - 864e5)) ? "yesterday" : short(prev.date);
+  if (!up.length && !down.length) return `<p class="since">No change in any region since ${when}.</p>`;
+  return `<p class="since">Since ${when}: ${up.length ? `<b class="up">↑ ${esc(up.join(", "))}</b>` : ""}${up.length && down.length ? " · " : ""}${down.length ? `<b class="down">↓ ${esc(down.join(", "))}</b>` : ""}</p>`;
 }
 const legend = `<div class="legend"><span><i class="dot escalating"></i>Escalating</span><span><i class="dot tense"></i>Tense</span><span><i class="dot stable"></i>Stable</span></div>`;
 const calList = (items, tagged) => `<ol class="cal">${items.map(x => `<li><span class="when">${whenLabel(x)}</span><span>${tagged ? `<span class="tag">${DESKS[x.w].name}</span>` : ""}${esc(x.label)}${x.note ? `<span class="muted" style="display:block;font-size:12px">${esc(x.note)}</span>` : ""}</span></li>`).join("")}</ol>`;
@@ -215,7 +283,8 @@ function front() {
       <span class="kick">${DESKS[w].name} Watch</span>${isNew(w) ? `<span class="newtag">NEW</span>` : ""}
       <h2><a href="#${w}">${esc(b.title || (b.sections[0] || {}).headline)}</a></h2>
       <p class="lede">${esc(b.lede)}</p>
-      ${board(w, b, 4)}
+      ${sinceLine(w, b)}
+      ${board(w, b, 4, true)}
       <a class="more" href="#${w}">Full ${DESKS[w].name} briefing →</a>
       <div>${syncLine(w)}</div>
     </article>`;
@@ -225,7 +294,7 @@ function front() {
   const today = ymd(new Date());
   const cal = Object.keys(DESKS).flatMap(w => datesOf(w).map(x => ({...x, w}))).filter(x => (x.end || x.date) >= today)
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8);
-  return `<div class="leads">${leads}</div>
+  return offlineNote() + `<div style="margin-top:14px">${listenBtn("all", "Listen to all three briefings")}</div><div class="leads" style="margin-top:0">${leads}</div>
     <div class="split">
       <section><div class="sech"><span class="kick">The wire</span><span class="lbl">Latest reports</span></div>
         ${wire.length ? wireList(wire) : `<p class="note muted">Nothing on the wire yet.</p>`}</section>
@@ -286,13 +355,17 @@ function deskPage(w) {
   const wire = (d.events || []).slice().sort((a, c) => (c.date || "").localeCompare(a.date || "")).slice(0, 8);
   const bp = bigPicture(w);
   const srcs = s => (s.sources || []).map(x => typeof x === "string" ? {name: x} : x).filter(x => x && x.name);
-  return `<div class="desk">
+  return offlineNote(w) + `<div class="desk">
     <article class="story">
       <span class="kick">${DESKS[w].name} Watch · ${b.type === "daily" ? "daily briefing" : esc(b.type)} · ${short(b.date)}</span>
       <h2>${esc(b.title)}</h2>
+      ${listenBtn(w, "Listen to this briefing")}
       <p class="lede">${esc(b.lede)}</p>
-      ${board(w, b)}
+      ${sinceLine(w, b)}
+      ${board(w, b, null, true)}
       ${legend}
+      <div class="map" id="map" role="region" aria-label="${DESKS[w].name} map"></div>
+      <div class="mapnote" id="mapnote"></div>
       <div style="margin-top:18px">${(b.sections || []).map((s, i) => `<details class="sec"${i === 0 ? " open" : ""}><summary><span class="rgn">${esc(rname(w, s.region))}</span>${esc(s.headline)}</summary>
         <ul>${(s.points || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul>
         ${srcs(s).length ? `<div class="srcs">Sources: ${srcs(s).map(x => safeUrl(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)).join(" ")}</div>` : ""}</details>`).join("")}</div>
@@ -308,6 +381,107 @@ function deskPage(w) {
   </div>`;
 }
 
+/* ---------------- offline ---------------- */
+function offlineNote(w) {
+  const ws = w ? [w] : Object.keys(DESKS).filter(k => OFF[k]);
+  const t = ws.map(k => OFF[k]).filter(Boolean);
+  if (!t.length) return "";
+  return `<p class="offline">${navigator.onLine === false ? "You're offline." : "Couldn't reach the site."} Showing the copy saved on this phone ${ago(Math.min(...t))}.</p>`;
+}
+window.addEventListener("online", () => refresh(false));
+
+/* ---------------- read aloud (the phone's own voice) ---------------- */
+const SP = {on: false, paused: false, what: null};
+const synth = window.speechSynthesis;
+function listenBtn(what, label) {
+  if (!synth) return "";
+  return `<span class="lw" data-what="${what}" data-label="${esc(label)}">${listenInner(what, label)}</span>`;
+}
+function updListen() { document.querySelectorAll(".lw").forEach(el => el.innerHTML = listenInner(el.dataset.what, el.dataset.label)); }
+function listenInner(what, label) {
+  const playing = SP.on && SP.what === what;
+  return `<button class="listen" data-listen="${what}" aria-pressed="${playing}">${playing && !SP.paused
+    ? `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z" fill="currentColor"/></svg>Pause`
+    : `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>${playing ? "Resume" : label}`}</button>${playing ? `<button class="listen" data-stop style="margin-left:6px">Stop</button>` : ""}`;
+}
+function script(w, full) {
+  const b = daily(w); if (!b) return [];
+  const out = [`${DESKS[w].name} Watch, ${new Date(b.date + "T12:00").toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long"})}.`, b.title + ".", b.lede];
+  const {by} = trend(w, b);
+  const worse = Object.entries(by).filter(([, c]) => c.d > 0).map(([r]) => rname(w, r)), calmer = Object.entries(by).filter(([, c]) => c.d < 0).map(([r]) => rname(w, r));
+  if (worse.length) out.push(`Worse than the day before: ${worse.join(", ")}.`);
+  if (calmer.length) out.push(`Calmer: ${calmer.join(", ")}.`);
+  for (const s of (b.sections || []).slice(0, full ? 99 : 3)) { out.push(s.headline + "."); if (full) out.push(...(s.points || [])); }
+  return out.map(t => String(t).replace(/&/g, " and ").replace(/–|—/g, ", ").replace(/~/g, "about ").replace(/\s+/g, " ").trim()).filter(Boolean);
+}
+function voice() {
+  const vs = synth.getVoices();
+  return vs.find(v => /en-GB/i.test(v.lang) && /natural|enhanced|premium|daniel|serena|google uk/i.test(v.name)) || vs.find(v => /en-GB/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+}
+function speak(what) {
+  synth.cancel();
+  const parts = what === "all" ? Object.keys(DESKS).flatMap(w => script(w, false)) : script(what, true);
+  if (!parts.length) return;
+  SP.on = true; SP.paused = false; SP.what = what;
+  const v = voice();
+  parts.forEach((t, i) => {
+    const u = new SpeechSynthesisUtterance(t);
+    if (v) u.voice = v; u.lang = v ? v.lang : "en-GB"; u.rate = 1;
+    if (i === parts.length - 1) u.onend = () => { SP.on = false; SP.what = null; updListen(); };
+    synth.speak(u);
+  });
+  updListen();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-listen]"), s = e.target.closest("[data-stop]");
+  if (s) { synth.cancel(); SP.on = false; SP.what = null; updListen(); return; }
+  if (!b) return;
+  const what = b.dataset.listen;
+  if (SP.on && SP.what === what) { if (SP.paused) { synth.resume(); SP.paused = false; } else { synth.pause(); SP.paused = true; } updListen(); }
+  else speak(what);
+});
+if (synth) synth.onvoiceschanged = () => {};
+
+/* ---------------- maps (OpenStreetMap / CARTO tiles; pins from the Watch data) ---------------- */
+const VIEW = {gulf: [[12, 32], [33, 60]], ukraine: [[44.3, 29.5], [53, 41.5]], china: [[5, 108], [41, 132]]};
+const CHOKE = [{n: "Strait of Hormuz", k: "hormuz", lat: 26.57, lon: 56.25}, {n: "Bab al-Mandab", k: "bab", lat: 12.58, lon: 43.33}, {n: "Suez Canal", k: "suez", lat: 30.4, lon: 32.35}];
+const SIDE = {houthi: "#B91C1C", russia: "#B91C1C", china: "#B91C1C", government: "#2563EB", ukraine: "#2563EB", philippines: "#2563EB", taiwan: "#2563EB", japan: "#2563EB", vietnam: "#2563EB", malaysia: "#2563EB", contested: "#B45309"};
+let MAP = null;
+function drawMap(w) {
+  const el = $("#map"); if (MAP) { MAP.remove(); MAP = null; }
+  if (!el) return;
+  if (!window.L) { el.innerHTML = `<p class="note muted" style="padding:14px">The map needs a connection.</p>`; return; }
+  const d = D[w] || {}, md = d.mapdata || {}, night = mode() === "night";
+  MAP = L.map(el, {zoomControl: false, attributionControl: true, scrollWheelZoom: false, tap: true}).fitBounds(VIEW[w]);
+  L.control.zoom({position: "topright"}).addTo(MAP);
+  L.tileLayer(`https://{s}.basemaps.cartocdn.com/${night ? "dark_all" : "light_all"}/{z}/{x}/{y}{r}.png`, {maxZoom: 11, subdomains: "abcd",
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(MAP);
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(), ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+  const pin = (lat, lon, color, r, html, ring) => Number.isFinite(lat) && Number.isFinite(lon) && L.circleMarker([lat, lon], {radius: r, color: ring || (night ? "#14120F" : "#F4F1EA"), weight: 1.5, fillColor: color, fillOpacity: .9}).bindPopup(html).addTo(MAP);
+  const link = (u, t) => safeUrl(u) ? `<br><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t || "Source")}</a>` : "";
+  const notes = [];
+  // places with a known holder or side
+  for (const c of (md.cityNotes || [])) pin(c.lat, c.lon, SIDE[c.side] || "#6B7280", 5, `<b>${esc(c.name)}</b><br>${esc(c.note || "")}`);
+  for (const f of (md.features || [])) pin(f.lat, f.lon, SIDE[f.holder] || "#6B7280", f.big ? 5.5 : 4, `<b>${esc(f.name)}</b><br>Held by ${esc(f.holder)}${f.note ? " · " + esc(f.note) : ""}`);
+  for (const f of (md.front || [])) pin(f.lat, f.lon, "#B45309", 6, `<b>Front line</b><br>${esc(f.label)}${link(f.url, f.source)}`, ink);
+  for (const s of (md.standoffs || [])) pin(s.lat, s.lon, "#B45309", 6, `<b>${esc(s.label)}</b>${link(s.url, s.source)}`, ink);
+  if (w === "gulf") for (const c of CHOKE) { const n = (md.chokepoints || {})[c.k]; L.marker([c.lat, c.lon], {icon: L.divIcon({className: "", html: `<div style="width:12px;height:12px;transform:rotate(45deg);background:${ink};border:2px solid ${night ? "#14120F" : "#F4F1EA"}"></div>`, iconSize: [12, 12], iconAnchor: [6, 6]})}).bindPopup(`<b>${c.n}</b>${n ? "<br>" + esc(n) : ""}`).addTo(MAP); }
+  // the reported events: today's and yesterday's in the accent colour, older ones faded
+  const recent = ymd(new Date(Date.now() - 2 * 864e5));
+  for (const e of (d.events || []).slice().sort((a, b) => (a.date || "").localeCompare(b.date || ""))) {
+    const fresh = e.date >= recent;
+    const m = pin(e.lat, e.lon, fresh ? accent : "#9CA3AF", fresh ? 7 : 5, `<span class="lbl">${relDay(e.date)} · ${esc(rname(w, e.region))}</span><br><b>${esc(e.title)}</b>${link(e.url, e.source)}`, ink);
+    if (m && !fresh) m.setStyle({fillOpacity: .55});
+  }
+  const legendItems = [[accent, "Reported in the last 2 days"], ["#9CA3AF", "Earlier this week"]];
+  if ((md.cityNotes || []).length || (md.features || []).length) {
+    if (w === "gulf") legendItems.push(["#2563EB", "Government"], ["#B91C1C", "Houthi"], ["#B45309", "Contested / front"]);
+    if (w === "ukraine") legendItems.push(["#2563EB", "Ukrainian-held"], ["#B91C1C", "Russian-held"], ["#B45309", "Contested"]);
+    if (w === "china") legendItems.push(["#B91C1C", "Held by China"], ["#2563EB", "Held by others"], ["#B45309", "Contested / standoff"]);
+  }
+  $("#mapnote").innerHTML = legendItems.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") + (w === "gulf" ? `<span>◆ Chokepoint</span>` : "") + `<span>Tap a pin for the report</span>`;
+}
+
 /* ---------------- routing, edition, chrome ---------------- */
 const route = () => { const h = location.hash.slice(1); return DESKS[h] ? h : "front"; };
 function render() {
@@ -315,7 +489,7 @@ function render() {
   $("#dateline").innerHTML = `${DAYS[d.getDay()]}<br>${d.getDate()} ${MONTHS[d.getMonth()]}`;
   $("#desks").innerHTML = `<a href="#" class="${r === "front" ? "on" : ""}">Today</a>` + Object.keys(DESKS).map(w => `<a href="#${w}" class="${r === w ? "on" : ""}">${DESKS[w].name}${isNew(w) && r !== w ? `<span class="new" aria-label="new"></span>` : ""}</a>`).join("");
   $("#page").innerHTML = r === "front" ? front() : deskPage(r);
-  if (r !== "front" && D[r]) markSeen(r);
+  if (r !== "front" && D[r]) { markSeen(r); drawMap(r); } else if (MAP) { MAP.remove(); MAP = null; }
 }
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
 const mode = () => { const t = ls("hub-theme-v1"); return t && t.mode === "night" ? "night" : "paper"; };
@@ -324,7 +498,7 @@ function renderModes() { $("#modes").innerHTML = [["paper", "Paper"], ["night", 
 $("#themeBtn").onclick = () => { renderModes(); $("#panel").classList.add("on"); };
 $("#panel").onclick = e => {
   const m = e.target.closest("[data-mode]");
-  if (m) { lsSet("hub-theme-v1", {mode: m.dataset.mode}); applyTheme(); renderModes(); return; }
+  if (m) { lsSet("hub-theme-v1", {mode: m.dataset.mode}); applyTheme(); renderModes(); if (route() !== "front" && D[route()]) drawMap(route()); return; }
   if (e.target === e.currentTarget) $("#panel").classList.remove("on");
 };
 async function refresh(force) {
@@ -337,7 +511,8 @@ $("#refresh").onclick = () => refresh(true);
 $("#foot").innerHTML = `Your apps: <a href="../Book-Diary/">Books</a><a href="../Video-Game-Diary/">Games</a><a href="../Series-Diary/">Series</a><a href="../Media-Diary/">Media Diary</a><a href="../Podcasts/">Podcasts</a><a href="../Tales-of-Tsaragor/">Tsaragor</a>`;
 applyTheme(); render(); refresh(false);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(false); });
-setInterval(render, 5 * 60000);
+setInterval(() => { if (route() === "front") render(); }, 5 * 60000);
+window.addEventListener("load", () => { if (route() !== "front" && D[route()] && !MAP) drawMap(route()); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 </script>
