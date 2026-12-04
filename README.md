@@ -1,6 +1,6 @@
-# Hub
+# The Hub
 
-Christopher's start page for all his apps: the Book, Video Game, Series and Media Diaries, Podcasts, Tales of Tsaragor, Gulf / Ukraine / China Watch and Homebase.
+Christopher's start page, laid out like a morning paper for all his apps: the Book, Video Game, Series and Media Diaries, Podcasts, Tales of Tsaragor, Gulf / Ukraine / China Watch and Homebase.
 
 **Live:** https://christopher25725-prog.github.io/Hub/ — installable ("Install Hub" in Chrome / Edge, "Add to Home Screen" on a phone).
 
@@ -16,4 +16,4 @@ All of it stays in the browser; the Hub sends nothing anywhere.
 
 ## Theme
 
-Follows the Homebase theme until you pick one in the Hub's theme panel (stored in `hub-theme-v1`).
+Paper (default) or Night edition, from the moon button (stored in `hub-theme-v1`).
