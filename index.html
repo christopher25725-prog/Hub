@@ -442,7 +442,7 @@ document.addEventListener("click", e => {
 });
 if (synth) synth.onvoiceschanged = () => {};
 
-/* ---------------- maps (OpenStreetMap / CARTO tiles; pins from the Watch data) ---------------- */
+/* ---------------- maps (Esri grey canvas tiles; pins from the Watch data) ---------------- */
 const VIEW = {gulf: [[12, 32], [33, 60]], ukraine: [[44.3, 29.5], [53, 41.5]], china: [[5, 108], [41, 132]]};
 const CHOKE = [{n: "Strait of Hormuz", k: "hormuz", lat: 26.57, lon: 56.25}, {n: "Bab al-Mandab", k: "bab", lat: 12.58, lon: 43.33}, {n: "Suez Canal", k: "suez", lat: 30.4, lon: 32.35}];
 const SIDE = {houthi: "#B91C1C", russia: "#B91C1C", china: "#B91C1C", government: "#2563EB", ukraine: "#2563EB", philippines: "#2563EB", taiwan: "#2563EB", japan: "#2563EB", vietnam: "#2563EB", malaysia: "#2563EB", contested: "#B45309"};
@@ -454,8 +454,8 @@ function drawMap(w) {
   const d = D[w] || {}, md = d.mapdata || {}, night = mode() === "night";
   MAP = L.map(el, {zoomControl: false, attributionControl: true, scrollWheelZoom: false, tap: true}).fitBounds(VIEW[w]);
   L.control.zoom({position: "topright"}).addTo(MAP);
-  L.tileLayer(`https://{s}.basemaps.cartocdn.com/${night ? "dark_all" : "light_all"}/{z}/{x}/{y}{r}.png`, {maxZoom: 11, subdomains: "abcd",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(MAP);
+  L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${night ? "World_Dark_Gray_Base" : "World_Light_Gray_Base"}/MapServer/tile/{z}/{y}/{x}`, {maxZoom: 13,
+    attribution: 'Tiles &copy; Esri — Esri, HERE, Garmin, &copy; OpenStreetMap contributors'}).addTo(MAP);
   const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(), ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
   const pin = (lat, lon, color, r, html, ring) => Number.isFinite(lat) && Number.isFinite(lon) && L.circleMarker([lat, lon], {radius: r, color: ring || (night ? "#14120F" : "#F4F1EA"), weight: 1.5, fillColor: color, fillOpacity: .9}).bindPopup(html).addTo(MAP);
   const link = (u, t) => safeUrl(u) ? `<br><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t || "Source")}</a>` : "";
