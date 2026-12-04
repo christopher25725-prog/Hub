@@ -1,19 +1,13 @@
 # The Hub
 
-Christopher's start page, laid out like a morning paper for all his apps: the Book, Video Game, Series and Media Diaries, Podcasts, Tales of Tsaragor, Gulf / Ukraine / China Watch and Homebase.
+Christopher's morning paper, built from his three Watches (Gulf, Ukraine, China). Made for the phone first.
 
-**Live:** https://christopher25725-prog.github.io/Hub/ — installable ("Install Hub" in Chrome / Edge, "Add to Home Screen" on a phone).
+**Live:** https://christopher25725-prog.github.io/Hub/ — "Add to Home Screen" on a phone, or install from Chrome.
 
-## What it shows
+## What's in it
 
-- **Apps** – one tile per app.
-- **Watch** – the latest Gulf, Ukraine or China briefing, with headlines, Brent and upcoming dates. Read from `../X-Watch/<watch>/data.json`, which the scheduled "X-Watch wallpaper sync" task updates.
-- **Diaries** – this year's counts against the same day last year, what's on the go, recent finishes and "on this day". The Hub opens the Media Diary invisibly (it already merges all three diaries and your account), reads `window.__hub`, and keeps a small summary in `localStorage["hub-diary-v1"]` for 3 hours.
-- **Podcasts** – continue listening and up next, read from the Podcasts app's `localStorage["podcasts-v1"]` (same site, so same storage).
-- **Homebase** – next 7 days of calendar, open tasks and notes. Homebase is a Chrome extension, so from version 1.9 it hands a copy to the Hub (`hub-share.js` in Homebase writes it, `hub-bridge.js` puts it into `localStorage["hub-homebase-v1"]` on this page). Only on the PC where Homebase is installed.
+- **Today** – the three daily briefings side by side (stacked on a phone): headline, lede and the situation board (each region marked escalating, tense or stable), with NEW until you open that desk. Below: **the wire** (newest reported events across all three, linked to their sources) and **coming up** (dates from all desks).
+- **Gulf / Ukraine / China** – the full briefing: every section with its points and sources, plus that desk's numbers (Brent and Hormuz; last night's drone and missile attack with a 14-night chart, power grid, the front, peace talks; PLA aircraft around Taiwan with a 14-day chart, South China Sea vessels, trade fight, North Korea), its dates, its wire, and the latest weekly or monthly review with its timeline.
+- Paper or Night edition from the moon button.
 
-All of it stays in the browser; the Hub sends nothing anywhere.
-
-## Theme
-
-Paper (default) or Night edition, from the moon button (stored in `hub-theme-v1`).
+Data: `../X-Watch/<watch>/data.json`, written by the scheduled "X-Watch wallpaper sync" task. Nothing is sent anywhere.
