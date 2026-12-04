@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hub</title>
+<meta name="theme-color" content="#181B21">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0F1115;--card:#181B21;--card2:#1E2229;--border:#262A33;--text:#E8EAED;--muted:#9AA0AA;--accent:#5EEAD4;--on-accent:#0F1115;--radius:16px;
+  --book:#C4B5FD;--game:#60A5FA;--show:#FB923C;--amber:#FACC15;--red:#F87171}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0;font-weight:600;letter-spacing:-.01em}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 24px calc(40px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+header h1{font-size:30px;font-weight:700}
+.date{color:var(--muted);margin-top:2px}
+.hbtns{display:flex;gap:8px}
+.ibtn{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--border);display:grid;place-items:center;color:var(--muted);transition:.15s}
+.ibtn:hover{color:var(--text);border-color:color-mix(in srgb,var(--accent) 50%,var(--border))}
+.ibtn.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* apps */
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-bottom:22px}
+.app{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;transition:.15s;position:relative}
+.app:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c,var(--accent)) 55%,var(--border));background:var(--card2)}
+.app img{width:42px;height:42px;border-radius:11px;object-fit:cover}
+.app .n{font-size:12.5px;font-weight:500;line-height:1.25}
+.app .s{font-size:11px;color:var(--muted);line-height:1.2;margin-top:-5px}
+.app.off{opacity:.45}
+@media(max-width:560px){.apps{grid-template-columns:repeat(4,1fr);gap:8px}.app{padding:10px 4px 8px;gap:6px}.app img{width:36px;height:36px}.app .n{font-size:11px}.app .s{display:none}}
+
+/* grid */
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;grid-template-areas:"watch diary" "pod home"}
+@media(max-width:900px){.grid{grid-template-columns:1fr;grid-template-areas:"diary" "pod" "watch" "home"}.wrap{padding:20px 14px 40px}header h1{font-size:24px}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;min-width:0;display:flex;flex-direction:column}
+.chead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.chead h2{font-size:16px;flex:1;display:flex;align-items:center;gap:8px}
+.chead h2 img{width:22px;height:22px;border-radius:6px}
+.chead .more{font-size:12.5px;color:var(--accent);white-space:nowrap}
+.chead .more:hover{text-decoration:underline}
+.meta{color:var(--muted);font-size:12.5px}
+.empty{color:var(--muted);padding:18px 4px;text-align:center;font-size:13px}
+.empty b{color:var(--text);font-weight:500}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 0 8px;font-weight:600}
+
+/* watch */
+.tabs{display:flex;gap:4px;background:var(--card2);border-radius:10px;padding:3px}
+.tabs button{padding:4px 10px;border-radius:8px;font-size:12.5px;color:var(--muted)}
+.tabs button.on{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.sync.amber .dot{background:var(--amber)}.sync.red .dot{background:var(--red)}.sync.red{color:var(--red)}
+.lede{font-size:15px;line-height:1.6;margin:6px 0 4px}
+.heads{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.heads li{padding:8px 10px;border-radius:10px;background:var(--card2);font-size:13.5px;display:flex;gap:10px}
+.heads li:before{content:"";width:3px;border-radius:3px;background:var(--accent);flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:7px 10px;font-size:12.5px;line-height:1.35}
+.chip b{font-family:'Space Grotesk';font-size:15px;display:block}
+.chip .meta{font-size:11.5px}
+
+/* diary */
+.counts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.count{background:var(--card2);border-radius:12px;padding:10px 10px 8px}
+.count b{font-family:'Space Grotesk';font-size:24px;line-height:1.1;display:block}
+.count .meta{font-size:11.5px}
+.delta{font-size:11px;font-weight:600}.delta.up{color:#4ADE80}.delta.down{color:var(--red)}
+.nowrow{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.now{flex:0 0 108px;display:flex;flex-direction:column;gap:6px}
+.cover{width:108px;height:150px;border-radius:10px;background:var(--card2) center/cover no-repeat;border:1px solid var(--border);position:relative;display:grid;place-items:center;font-family:'Space Grotesk';font-size:28px;color:var(--muted);overflow:hidden}
+.cover .tag{position:absolute;left:6px;top:6px;font:600 10px Inter;padding:2px 6px;border-radius:6px;color:#111;background:var(--c)}
+.now .t{font-size:12.5px;font-weight:500;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.otd{display:flex;flex-direction:column;gap:6px}
+.otd a{display:flex;gap:10px;align-items:center;font-size:13px}
+.otd .yr{font-family:'Space Grotesk';color:var(--muted);width:38px;flex:none}
+
+/* podcasts */
+.ep{display:flex;gap:12px;align-items:center;padding:8px;border-radius:12px;transition:.15s}
+.ep:hover{background:var(--card2)}
+.ep img,.ep .ph{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:var(--card2)}
+.ep.big img,.ep.big .ph{width:84px;height:84px;border-radius:14px}
+.ep .tx{min-width:0;flex:1}
+.ep .et{font-weight:500;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ep.big .et{font-size:15px}
+.bar{height:4px;border-radius:4px;background:var(--card2);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.play{width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
+
+/* homebase */
+.hcols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:560px){.hcols{grid-template-columns:1fr}}
+.ev{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+.ev:last-child{border-bottom:0}
+.ev .when{width:62px;flex:none;color:var(--muted);font-size:12px;line-height:1.35}
+.ev .when b{color:var(--text);font-weight:600;display:block;font-size:12.5px}
+.ev .bul{width:3px;border-radius:3px;background:var(--c,var(--accent));flex:none}
+.task{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:4px 0}
+.task:before{content:"";width:13px;height:13px;border:1.6px solid var(--muted);border-radius:4px;flex:none;margin-top:3px}
+.task .tg{font-size:10.5px;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:0 5px;margin-left:auto;white-space:nowrap}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.note{border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--c) 14%,var(--card2));border-top:3px solid var(--c);font-size:12.5px;max-height:120px;overflow:hidden}
+.note b{display:block;font-size:13px;margin-bottom:2px}
+.note p{margin:0;color:var(--muted);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--border);font-size:12.5px;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:transparent}
+
+/* theme panel */
+.panel{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:flex-end;padding:76px 24px;z-index:9}
+.panel.on{display:flex}
+.panel .box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;width:290px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.modes button{border:1px solid var(--border);border-radius:10px;padding:8px 4px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.modes button i{width:26px;height:16px;border-radius:5px;border:1px solid rgba(128,128,128,.3)}
+.modes button.on,.accs button.on{outline:2px solid var(--accent);outline-offset:1px}
+.accs{display:flex;flex-wrap:wrap;gap:8px}
+.accs button{width:26px;height:26px;border-radius:50%}
+.skel{background:linear-gradient(90deg,var(--card2),color-mix(in srgb,var(--card2) 60%,var(--border)),var(--card2));background-size:200% 100%;animation:sk 1.2s infinite;border-radius:10px}
+@keyframes sk{to{background-position:-200% 0}}
+@media(max-width:560px){.counts{grid-template-columns:repeat(2,1fr)}.count b{font-size:21px}}
+footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1 id="greet">Hello</h1><div class="date" id="today"></div></div>
+    <div class="hbtns">
+      <button class="ibtn" id="refresh" title="Refresh everything"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4.5V11h-6.5"/></svg></button>
+      <button class="ibtn" id="themeBtn" title="Theme"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17" /><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/></svg></button>
+    </div>
+  </header>
+
+  <nav class="apps" id="apps"></nav>
+
+  <main class="grid">
+    <section class="card" style="grid-area:watch" id="watch"></section>
+    <section class="card" style="grid-area:diary" id="diary"></section>
+    <section class="card" style="grid-area:pod" id="pod"></section>
+    <section class="card" style="grid-area:home" id="home"></section>
+  </main>
+  <footer id="foot"></footer>
+</div>
+
+<div class="panel" id="panel"><div class="box">
+  <h3 style="font-size:15px;margin-bottom:10px">Theme</h3>
+  <div class="modes" id="modes"></div>
+  <div class="lbl">Accent</div>
+  <div class="accs" id="accs"></div>
+  <div class="lbl">Corners</div>
+  <input type="range" id="radius" min="4" max="24" style="width:100%;accent-color:var(--accent)">
+  <div class="meta" id="themeNote" style="margin-top:10px"></div>
+</div></div>
+
+<iframe id="mdFrame" title="" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;left:-9999px;top:0;border:0;visibility:hidden"></iframe>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const ls = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const SITE = "https://christopher25725-prog.github.io/";
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return "just now"; if (m < 60) return m + " min ago";
+  const h = Math.round(m / 60); if (h < 24) return h + " h ago";
+  const d = Math.round(h / 24); return d === 1 ? "yesterday" : d + " days ago";
+}
+
+/* ---------------- the apps ---------------- */
+const APPS = [
+  {id: "book", name: "Book Diary", sub: "Reading", url: "../Book-Diary/", icon: "appicons/book-diary.png", c: "var(--book)"},
+  {id: "game", name: "Video Game Diary", sub: "Games", url: "../Video-Game-Diary/", icon: "appicons/video-game-diary.png", c: "var(--game)"},
+  {id: "show", name: "Series Diary", sub: "TV shows", url: "../Series-Diary/", icon: "appicons/series-diary.png", c: "var(--show)"},
+  {id: "media", name: "Media Diary", sub: "All three", url: "../Media-Diary/", icon: "appicons/media-diary.png", c: "#F9A8D4"},
+  {id: "pod", name: "Podcasts", sub: "Listen", url: "../Podcasts/", icon: "appicons/podcasts.png", c: "#5EEAD4"},
+  {id: "tsar", name: "Tales of Tsaragor", sub: "Card game", url: "../Tales-of-Tsaragor/", icon: "appicons/tales-of-tsaragor.png", c: "#5EEAD4"},
+  {id: "gulf", name: "Gulf Watch", sub: "News", url: "https://claude.ai/artifact/YPS8FsFCaH6zF6BGNnPxjc", icon: "appicons/gulf-watch.png", c: "#FCD58A"},
+  {id: "ukraine", name: "Ukraine Watch", sub: "News", url: "https://claude.ai/artifact/FZ6LMNpdSzcFnMMvJp5Nsi", icon: "appicons/ukraine-watch.png", c: "#60A5FA"},
+  {id: "china", name: "China Watch", sub: "News", url: "https://claude.ai/artifact/5SgiBW69yXqWb9RdfM7LJN", icon: "appicons/china-watch.png", c: "#EF4444"},
+  {id: "homebase", name: "Homebase", sub: "PC dashboard", icon: "appicons/homebase.png", c: "#5EEAD4", homebase: true}
+];
+const app = id => APPS.find(a => a.id === id);
+const hasBridge = () => document.documentElement.dataset.homebase === "1";
+function openHomebase() { window.postMessage({__hub: "open-homebase"}, location.origin); }
+function renderApps() {
+  $("#apps").innerHTML = APPS.filter(a => !a.homebase || hasBridge() || ls("hub-homebase-v1")).map(a => a.homebase
+    ? `<button class="app${hasBridge() ? "" : " off"}" style="--c:${a.c}" data-homebase title="${hasBridge() ? "Open Homebase" : "Homebase is a Chrome extension on your PC"}"><img src="${a.icon}" alt=""><span class="n">${a.name}</span><span class="s">${hasBridge() ? a.sub : "On your PC"}</span></button>`
+    : `<a class="app" style="--c:${a.c}" href="${a.url}"${a.url.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}><img src="${a.icon}" alt=""><span class="n">${a.name}</span><span class="s">${a.sub}</span></a>`).join("");
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-homebase]") && hasBridge()) openHomebase(); });
+
+/* ---------------- theme (same palette as Homebase and Podcasts) ---------------- */
+const MODES = {
+  dark: {name: "Dark", bg: "#0F1115", card: "#181B21", card2: "#1E2229", border: "#262A33", text: "#E8EAED", muted: "#9AA0AA"},
+  midnight: {name: "Midnight", bg: "#0B1020", card: "#131A2E", card2: "#1A2340", border: "#26304D", text: "#E6E9F2", muted: "#9AA3BD"},
+  forest: {name: "Forest", bg: "#0E1411", card: "#16201A", card2: "#1C2920", border: "#2A3A30", text: "#E5EEE8", muted: "#9DB0A4"},
+  light: {name: "Light", bg: "#F4F5F7", card: "#FFFFFF", card2: "#F0F1F4", border: "#E2E4E9", text: "#16181D", muted: "#5B6270"},
+  paper: {name: "Paper", bg: "#F4F1EA", card: "#FFFDF8", card2: "#F1ECE1", border: "#E0D9CA", text: "#1F2328", muted: "#5C6370"},
+  oled: {name: "Pure black", bg: "#000000", card: "#0D0D0F", card2: "#17171A", border: "#232327", text: "#EDEDED", muted: "#9A9AA2"}
+};
+const ACCENTS = ["#5EEAD4","#60A5FA","#A78BFA","#F472B6","#F87171","#FB923C","#FACC15","#4ADE80","#2563EB","#7C3AED"];
+function lum(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return .5;
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+  return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+}
+function theme() {
+  const own = ls("hub-theme-v1"), hb = (ls("hub-homebase-v1") || {}).theme;
+  return Object.assign({mode: "dark", accent: "#5EEAD4", radius: 16}, own || hb || {}, {follows: !own && !!hb});
+}
+function applyTheme() {
+  const t = theme(), m = MODES[t.mode] || MODES.dark, r = document.documentElement.style;
+  Object.entries(m).forEach(([k, v]) => k !== "name" && r.setProperty("--" + k, v));
+  r.setProperty("--accent", t.accent);
+  r.setProperty("--on-accent", lum(t.accent) > .35 ? "#0F1115" : "#FFFFFF");
+  r.setProperty("--radius", (t.radius ?? 16) + "px");
+  const light = lum(m.bg) > .5;
+  r.setProperty("--book", light ? "#7C3AED" : "#C4B5FD"); r.setProperty("--game", light ? "#2563EB" : "#60A5FA"); r.setProperty("--show", light ? "#EA580C" : "#FB923C");
+  document.querySelector("meta[name=theme-color]").content = m.card;
+}
+function renderThemePanel() {
+  const t = theme();
+  $("#modes").innerHTML = Object.entries(MODES).map(([k, m]) => `<button data-mode="${k}" class="${t.mode === k ? "on" : ""}"><i style="background:${m.bg};box-shadow:inset 0 -6px 0 ${m.card}"></i>${m.name}</button>`).join("");
+  $("#accs").innerHTML = ACCENTS.map(a => `<button data-acc="${a}" class="${t.accent.toLowerCase() === a.toLowerCase() ? "on" : ""}" style="background:${a}"></button>`).join("");
+  $("#radius").value = t.radius ?? 16;
+  $("#themeNote").innerHTML = t.follows ? "Following your Homebase theme. Pick anything here to give the Hub its own." : (ls("hub-homebase-v1") || {}).theme ? `<button class="btn" id="followHb">Match Homebase again</button>` : "";
+}
+function setTheme(ch) { const t = theme(); delete t.follows; lsSet("hub-theme-v1", Object.assign(t, ch)); applyTheme(); renderThemePanel(); }
+$("#themeBtn").onclick = () => { renderThemePanel(); $("#panel").classList.add("on"); };
+$("#panel").onclick = e => {
+  if (e.target === e.currentTarget) return $("#panel").classList.remove("on");
+  const m = e.target.closest("[data-mode]"), a = e.target.closest("[data-acc]");
+  if (m) setTheme({mode: m.dataset.mode});
+  if (a) setTheme({accent: a.dataset.acc});
+  if (e.target.id === "followHb") { localStorage.removeItem("hub-theme-v1"); applyTheme(); renderThemePanel(); }
+};
+$("#radius").oninput = e => setTheme({radius: +e.target.value});
+
+/* ---------------- header ---------------- */
+function renderHeader() {
+  const d = new Date(), h = d.getHours();
+  const name = ((ls("hub-homebase-v1") || {}).name || "Christopher").split(" ")[0];
+  $("#greet").textContent = (h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + ", " + name;
+  $("#today").textContent = `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/* ---------------- Gulf / Ukraine / China Watch (data the wallpaper sync writes every few hours) ---------------- */
+const WATCHES = {gulf: "Gulf", ukraine: "Ukraine", china: "China"};
+const W = {tab: (() => { try { return localStorage.getItem("hub-watch-tab") || "gulf"; } catch (e) { return "gulf"; } })(), data: {}, err: {}};
+async function loadWatch(w, force) {
+  try {
+    const r = await fetch(`../X-Watch/${w}/data.json`, {cache: force ? "reload" : "no-cache"});
+    if (!r.ok) throw new Error(r.status);
+    W.data[w] = await r.json(); delete W.err[w];
+  } catch (e) { W.err[w] = String(e.message || e); }
+}
+function renderWatch() {
+  const w = W.tab, d = W.data[w], a = app(w);
+  const head = `<div class="chead"><h2><img src="${a.icon}" alt="">${WATCHES[w]} Watch</h2>
+    <div class="tabs">${Object.entries(WATCHES).map(([k, v]) => `<button data-wtab="${k}" class="${k === w ? "on" : ""}">${v}</button>`).join("")}</div></div>`;
+  if (!d) { $("#watch").innerHTML = head + (W.err[w] ? `<div class="empty">Couldn't load the ${WATCHES[w]} Watch briefing (${esc(W.err[w])}).</div>` : `<div class="skel" style="height:22px;margin:6px 0"></div><div class="skel" style="height:90px"></div>`); return; }
+  const bs = (d.briefings || []).slice().sort((x, y) => (y.date || "").localeCompare(x.date || "") || (y.type === "daily") - (x.type === "daily"));
+  const b = bs.find(x => x.type !== "weekly") || bs[0] || {};
+  const synced = Date.parse(d.syncedAt), hrs = (Date.now() - synced) / 36e5;
+  const cls = hrs > 26 ? "red" : hrs > 14 ? "amber" : "";
+  const today = ymd(new Date());
+  let chips = "";
+  if (w === "gulf") {
+    const mk = (d.markets || []).slice().sort((x, y) => (y.date || "").localeCompare(x.date || ""))[0];
+    if (mk && mk.brent) chips += `<div class="chip"><span class="meta">Brent</span><b>$${esc(mk.brent)}</b><span class="meta">${esc(mk.brentNote || "")}</span></div>`;
+  }
+  const dates = ((d.dates && d.dates.items) || []).filter(x => x.date >= today).sort((x, y) => x.date.localeCompare(y.date)).slice(0, w === "gulf" ? 2 : 3);
+  for (const x of dates) { const dd = new Date(x.date + "T12:00"); chips += `<div class="chip"><span class="meta">${x.when ? esc(x.when.charAt(0) + x.when.slice(1).toLowerCase()) : `${dd.getDate()} ${MONTHS[dd.getMonth()].slice(0, 3)}`}</span><b style="font-size:13px;font-family:Inter;font-weight:500">${esc(x.label)}</b></div>`; }
+  $("#watch").innerHTML = head + `
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <span class="meta">${esc(b.title || "Latest briefing")}${b.date ? " · " + esc(new Date(b.date + "T12:00").toLocaleDateString("en-GB", {day: "numeric", month: "short"})) : ""}</span>
+      <span class="sync ${cls}"><span class="dot"></span>${hrs > 26 ? "Out of date · " : ""}synced ${ago(synced)}</span></div>
+    <p class="lede">${esc(b.lede || "")}</p>
+    <div class="lbl">Headlines</div>
+    <ul class="heads">${(b.sections || []).slice(0, 4).map(s => `<li><span>${esc(s.headline)}</span></li>`).join("")}</ul>
+    ${chips ? `<div class="chips">${chips}</div>` : ""}
+    <div style="margin-top:auto;padding-top:14px"><a class="btn pri" href="${a.url}" target="_blank" rel="noopener">Open ${WATCHES[w]} Watch</a></div>`;
+}
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-wtab]"); if (!t) return;
+  W.tab = t.dataset.wtab; try { localStorage.setItem("hub-watch-tab", W.tab); } catch (x) {}
+  renderWatch(); if (!W.data[W.tab]) { await loadWatch(W.tab); renderWatch(); }
+});
+
+/* ---------------- diaries: read through the Media Diary, which already merges all three ---------------- */
+const DKEY = "hub-diary-v1", DIARY_MAX_AGE = 3 * 36e5;
+let diaryBusy = false;
+function diaryStats(EV, NOW) {
+  const now = new Date(), Y = now.getFullYear(), cut = ymd(now).slice(5);
+  const count = (y, upTo) => {
+    const inY = EV.filter(e => e.year === y && (!upTo || (e.date && e.date.slice(5) <= cut)));
+    return {
+      books: inY.filter(e => e.app === "book" && e.type === "finish").length,
+      games: inY.filter(e => e.app === "game" && e.type === "finish").length,
+      shows: inY.filter(e => e.app === "show" && e.type === "showEnd").length,
+      episodes: inY.filter(e => e.app === "show" && e.type === "eps").reduce((n, e) => n + (e.count || 0), 0)
+    };
+  };
+  const img = u => { if (!u || typeof u !== "string") return ""; if (u.startsWith("data:")) return u.length < 120000 ? u : ""; try { return new URL(u, SITE + "Media-Diary/").href; } catch (e) { return ""; } };
+  const now6 = (NOW || []).slice(0, 8).map(n => ({app: n.app, type: n.type, title: n.title, sub: n.sub || "", img: img(n.img)}));
+  const recent = EV.filter(e => e.date && ["finish", "showEnd"].includes(e.type)).slice(0, 5).map(e => ({app: e.app, type: e.type, title: e.title, date: e.date, score: e.scoreText || "", img: img(e.img)}));
+  const today = cut;
+  const otd = EV.filter(e => e.date && e.date.slice(5) === today && e.year < Y && ["finish", "showEnd", "eps"].includes(e.type)).sort((a, b) => b.year - a.year).slice(0, 4)
+    .map(e => ({app: e.app, type: e.type, title: e.title, year: e.year, count: e.count || 0}));
+  return {at: Date.now(), year: Y, cur: count(Y), last: count(Y - 1, true), now: now6, recent, otd};
+}
+function refreshDiary() {
+  if (diaryBusy) return; diaryBusy = true; renderDiary();
+  const f = $("#mdFrame"); let tries = 0;
+  const done = () => { clearInterval(iv); diaryBusy = false; f.removeAttribute("src"); renderDiary(); };
+  f.src = "../Media-Diary/?hub=1";
+  const iv = setInterval(() => {
+    tries++;
+    try {
+      const h = f.contentWindow && f.contentWindow.__hub, EV = h && h.ev();
+      if (Array.isArray(EV) && EV.length) {
+        // give its cloud rows a moment to arrive before reading
+        setTimeout(() => { try { const s = diaryStats(h.ev(), h.now()); if (!lsSet(DKEY, s)) { s.now.forEach(n => n.img = n.img.startsWith("data:") ? "" : n.img); s.recent.forEach(n => n.img = ""); lsSet(DKEY, s); } } catch (e) { console.warn("diary", e); } done(); }, 1500);
+        clearInterval(iv);
+      }
+    } catch (e) { console.warn(e); }
+    if (tries > 120) done();
+  }, 500);
+}
+const APPWORD = {book: "Book", game: "Game", show: "Show"};
+function renderDiary() {
+  const s = ls(DKEY);
+  const head = `<div class="chead"><h2><img src="appicons/media-diary.png" alt="">Diaries</h2>${diaryBusy ? `<span class="meta">Updating…</span>` : s ? `<span class="meta">${ago(s.at)}</span>` : ""}<a class="more" href="../Media-Diary/">Media Diary →</a></div>`;
+  if (!s) { $("#diary").innerHTML = head + (diaryBusy ? `<div class="skel" style="height:70px;margin-bottom:12px"></div><div class="skel" style="height:150px"></div>` : `<div class="empty">No diary data yet.</div>`); return; }
+  const Y = s.year, d = (k, l) => { const c = s.cur[k], p = s.last[k], diff = c - p;
+    return `<div class="count"><b>${c}</b><span class="meta">${l}</span><div class="delta ${diff > 0 ? "up" : diff < 0 ? "down" : ""}">${diff > 0 ? "+" + diff : diff < 0 ? diff : "±0"} <span class="meta" style="font-weight:400">vs ${Y - 1}</span></div></div>`; };
+  const cov = n => { const a = app(n.app) || {}; return `<a class="now" href="${a.url || "#"}"><div class="cover" style="--c:${a.c};${n.img ? `background-image:url('${esc(n.img)}')` : ""}">${n.img ? "" : esc((n.title || "?")[0])}<span class="tag">${n.type === "reading" ? "Reading" : n.type === "watching" ? "Watching" : n.app === "game" ? "Playing" : APPWORD[n.app] || ""}</span></div><span class="t">${esc(n.title)}</span></a>`; };
+  $("#diary").innerHTML = head + `
+    <div class="counts">${d("books", "books")}${d("games", "games")}${d("shows", "shows finished")}${d("episodes", "episodes")}</div>
+    <div class="lbl">On the go</div>
+    ${s.now.length ? `<div class="nowrow">${s.now.map(cov).join("")}</div>` : `<div class="meta">Nothing in progress.</div>`}
+    ${s.recent.length ? `<div class="lbl">Recently finished</div><div class="otd">${s.recent.slice(0, 3).map(e => `<a href="${(app(e.app) || {}).url || "#"}"><span class="yr" style="font-size:12px">${esc(new Date(e.date + "T12:00").toLocaleDateString("en-GB", {day: "numeric", month: "short"}))}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.title)}</span>${e.score ? `<span class="meta">${esc(e.score)}</span>` : ""}<span class="tg meta" style="color:${(app(e.app) || {}).c}">●</span></a>`).join("")}</div>` : ""}
+    ${s.otd.length ? `<div class="lbl">On this day</div><div class="otd">${s.otd.map(e => `<a href="${(app(e.app) || {}).url || "#"}"><span class="yr">${e.year}</span><span>${e.type === "eps" ? `${e.count} episode${e.count === 1 ? "" : "s"} of ` : e.type === "showEnd" ? "Finished " : ""}<b style="font-weight:500">${esc(e.title)}</b></span></a>`).join("")}</div>` : ""}`;
+}
+
+/* ---------------- Podcasts (same site, so its saved progress is right here) ---------------- */
+function renderPod() {
+  const F = ls("podcasts-v1"), a = app("pod");
+  const head = `<div class="chead"><h2><img src="${a.icon}" alt="">Podcasts</h2><a class="more" href="${a.url}">Open Podcasts →</a></div>`;
+  if (!F || !(F.pods || []).length) { $("#pod").innerHTML = head + `<div class="empty">Open <b>Podcasts</b> on this device and your listening shows up here.</div>`; return; }
+  const eps = [];
+  for (const p of F.pods) for (const e of ((F.cache || {})["p:" + p.feed] || {}).items || []) eps.push({...e, p});
+  const byAudio = new Map(eps.map(e => [e.audio, e]));
+  const played = a => !!(F.played || {})[a], pr = a => (F.progress || {})[a];
+  const started = a => { const x = pr(a); return x && x.p > 20 && !played(a) && (!x.d || x.p < x.d - 20); };
+  const resume = eps.filter(e => started(e.audio)).sort((x, y) => (pr(y.audio).at || 0) - (pr(x.audio).at || 0));
+  const queue = (F.queue || []).map(q => byAudio.get(q)).filter(e => e && !played(e.audio) && e !== resume[0]);
+  const unplayedNew = eps.filter(e => !played(e.audio) && !started(e.audio) && e.t > Date.now() - 7 * 864e5).sort((x, y) => y.t - x.t);
+  const link = e => `${a.url}#/show/${encodeURIComponent(e.p.id)}`;
+  const art = e => e.img || e.p.image;
+  const row = (e, big) => { const x = pr(e.audio), pc = x && x.d ? Math.min(100, x.p / x.d * 100) : 0, left = x && x.d ? Math.max(1, Math.round((x.d - x.p) / 60)) : null;
+    return `<a class="ep${big ? " big" : ""}" href="${link(e)}">${art(e) ? `<img src="${esc(art(e))}" alt="" loading="lazy">` : `<span class="ph"></span>`}
+      <span class="tx"><span class="meta">${esc(e.p.title || "")}</span><span class="et">${esc(e.title)}</span>${big && pc ? `<div class="bar"><i style="width:${pc}%"></i></div><span class="meta">${left} min left${x.at ? " · " + ago(x.at) : ""}</span>` : !big && e.t ? `<span class="meta">${ago(e.t)}</span>` : ""}</span>
+      ${big ? `<span class="play"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>` : ""}</a>`; };
+  let html = head;
+  if (resume[0]) html += `<div class="lbl" style="margin-top:0">Continue listening</div>` + row(resume[0], true);
+  const next = [...resume.slice(1, 2), ...queue].slice(0, 3);
+  if (next.length) html += `<div class="lbl">Up next</div>` + next.map(e => row(e)).join("");
+  else if (unplayedNew.length) html += `<div class="lbl">New this week</div>` + unplayedNew.slice(0, 3).map(e => row(e)).join("");
+  if (!resume[0] && !next.length && !unplayedNew.length) html += `<div class="empty">All caught up.</div>`;
+  $("#pod").innerHTML = html;
+}
+
+/* ---------------- Homebase (handed over by the Homebase extension on your PC) ---------------- */
+function renderHome() {
+  const H = ls("hub-homebase-v1"), a = app("homebase"), bridge = hasBridge();
+  $("#home").hidden = !H && !bridge;
+  const head = `<div class="chead"><h2><img src="${a.icon}" alt="">Homebase</h2>${H ? `<span class="meta">${ago(H.at)}</span>` : ""}${bridge ? `<button class="more" data-homebase>Open Homebase →</button>` : ""}</div>`;
+  if (!H) { $("#home").innerHTML = head + `<div class="empty">${bridge ? "Open <b>Homebase</b> once (a new tab) so it can share your notes and calendar with the Hub." : "Your notes, tasks and calendar appear here on your PC, where the <b>Homebase</b> extension runs (version 1.9 or newer)."}</div>`; return; }
+  const today = ymd(new Date()), end = new Date(); end.setDate(end.getDate() + 7);
+  const evs = (H.events || []).filter(e => e.date >= today && e.date <= ymd(end)).sort((x, y) => (x.date + (x.time || "00")).localeCompare(y.date + (y.time || "00"))).slice(0, 7);
+  const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+  const dayName = k => k === today ? "Today" : k === ymd(tmr) ? "Tomorrow" : DAYS[new Date(k + "T12:00").getDay()].slice(0, 3) + " " + +k.slice(8);
+  const tasks = (H.tasks || []).filter(t => !t.done).slice(0, 6);
+  $("#home").innerHTML = head + `
+    <div class="hcols">
+      <div><div class="lbl" style="margin-top:0">Next 7 days</div>
+        ${evs.length ? evs.map(e => `<div class="ev" style="--c:${esc(e.color || "var(--accent)")}"><span class="bul"></span><span class="when"><b>${dayName(e.date)}</b>${esc(e.time || "All day")}</span><span style="min-width:0">${esc(e.title)}${e.cal ? `<span class="meta"> · ${esc(e.cal)}</span>` : ""}</span></div>`).join("") : `<div class="meta">Nothing planned.</div>`}</div>
+      <div><div class="lbl" style="margin-top:0">Tasks</div>
+        ${tasks.length ? tasks.map(t => `<div class="task"><span>${esc(t.text)}</span>${t.tag ? `<span class="tg">${esc(t.tag)}</span>` : ""}</div>`).join("") : `<div class="meta">All done.</div>`}
+        ${(H.tasks || []).filter(t => !t.done).length > 6 ? `<div class="meta" style="margin-top:4px">+${(H.tasks || []).filter(t => !t.done).length - 6} more</div>` : ""}</div>
+    </div>
+    ${(H.notes || []).length ? `<div class="lbl">Notes</div><div class="notes">${H.notes.slice(0, 4).map(n => `<div class="note" style="--c:${esc(n.color || "#9AA0AA")}"><b>${esc(n.title || "Untitled")}</b><p>${esc(n.body || "")}</p></div>`).join("")}</div>` : ""}`;
+}
+
+/* ---------------- start ---------------- */
+function renderAll() { renderHeader(); renderApps(); renderWatch(); renderDiary(); renderPod(); renderHome(); }
+async function refresh(force) {
+  $("#refresh").classList.add("spin");
+  await loadWatch(W.tab, force); renderWatch();
+  Object.keys(WATCHES).filter(k => k !== W.tab).forEach(k => loadWatch(k, force));
+  renderPod(); renderHome();
+  const s = ls(DKEY);
+  if (force || !s || Date.now() - s.at > DIARY_MAX_AGE) refreshDiary();
+  $("#refresh").classList.remove("spin");
+}
+$("#refresh").onclick = () => refresh(true);
+applyTheme(); renderAll(); refresh(false);
+// the Homebase extension says hello / hands over fresh data
+window.addEventListener("message", e => { if (e.source === window && e.data && e.data.__hub === "homebase-data") { applyTheme(); renderAll(); } });
+window.addEventListener("storage", e => { if (["podcasts-v1"].includes(e.key)) renderPod(); if (e.key === DKEY) renderDiary(); if (e.key === "hub-homebase-v1") { applyTheme(); renderHeader(); renderHome(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderHeader(); refresh(false); } });
+setInterval(() => { renderHeader(); renderWatch(); }, 60000);
+$("#foot").textContent = "Hub · reads your apps on this device; nothing is sent anywhere.";
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
